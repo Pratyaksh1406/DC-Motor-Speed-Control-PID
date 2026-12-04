@@ -1,9 +1,3 @@
-/*
- * Portable discrete PID controller core for a DC motor speed loop.
- * Hardware-specific encoder and PWM functions are intentionally abstract.
- * Adapt timer, GPIO, encoder polarity, PWM frequency and safety limits
- * to the target MCU and motor driver before connecting real hardware.
- */
 #include <stdint.h>
 #include <stdbool.h>
 
@@ -31,9 +25,6 @@ void PID_Init(PID_t *pid, float kp, float ki, float kd,
     pid->output_max = out_max;
 }
 
-/* Derivative is taken on measurement to avoid setpoint kick.
- * Conditional integration provides basic anti-windup.
- */
 float PID_Update(PID_t *pid, float setpoint, float measurement) {
     const float Ts = pid->sample_time_s;
     const float error = setpoint - measurement;
@@ -52,20 +43,3 @@ float PID_Update(PID_t *pid, float setpoint, float measurement) {
     pid->previous_measurement = measurement;
     return output;
 }
-
-/* Example integration sketch (replace with MCU HAL functions):
- *
- * PID_t speed_pid;
- * PID_Init(&speed_pid, 8.0f, 20.0f, 0.1f, 0.001f, 0.0f, 24.0f);
- *
- * In a fixed 1 kHz timer task:
- *   float measured_rpm = Encoder_GetRPM();
- *   float measured_rad_s = measured_rpm * 0.104719755f;
- *   float command_volts = PID_Update(&speed_pid, reference_rad_s,
- *                                    measured_rad_s);
- *   uint16_t pwm = (uint16_t)(command_volts / 24.0f * PWM_MAX);
- *   MotorDriver_SetPWM(pwm);
- *
- * Add current limiting, emergency stop, watchdog and safe startup logic
- * before real hardware operation. Never exceed motor-driver ratings.
- */
